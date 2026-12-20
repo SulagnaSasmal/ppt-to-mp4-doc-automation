@@ -30,3 +30,10 @@ tmp_for_video_*.pptx
 
 # VS Code
 .vscode/
+
+# Source presentations and third-party logos stay on this computer
+*.pptx
+*.ppt
+input/
+static/logo.jpg
+static/img/legacy/
