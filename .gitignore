@@ -37,3 +37,11 @@ tmp_for_video_*.pptx
 input/
 static/logo.jpg
 static/img/legacy/
+
+# Generated media and demo output
+demo/
+*.pptm
+*.ppsx
+*.mp4
+*.mp3
+*.wav

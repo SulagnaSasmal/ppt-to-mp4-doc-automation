@@ -138,6 +138,16 @@ The narration is generated from your **slide notes** — the text panel at the b
 
 ---
 
+### Try it with a sample deck
+
+```bash
+python scripts/make_demo_deck.py
+```
+
+This creates `demo/ppt-to-video-demo.pptx`, a six-slide deck with speaker notes. Presentations and videos are not stored in this repository.
+
+---
+
 ## API endpoints
 
 | Method | Endpoint | Description |

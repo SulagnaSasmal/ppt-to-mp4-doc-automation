@@ -1,0 +1,20 @@
+name: No presentations or media
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if a presentation, video, or audio file is committed
+        run: |
+          files=$(git ls-files | grep -iE '\.(pptx?|pptm|ppsx|mp4|mp3|wav)$' || true)
+          if [ -n "$files" ]; then
+            echo "Remove these files from the commit:"
+            echo "$files"
+            exit 1
+          fi
