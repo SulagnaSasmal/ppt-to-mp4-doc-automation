@@ -11,7 +11,7 @@ echo.
 REM Check .env file exists
 if not exist ".env" (
     echo  ERROR: Missing .env file!
-    echo  Copy .env.example to .env and fill in your Azure keys.
+    echo  Copy .env.example to .env. No key is needed for the free voices.
     echo.
     pause
     exit /b 1

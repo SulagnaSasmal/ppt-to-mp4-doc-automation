@@ -8,6 +8,7 @@ import shutil
 import zipfile
 from pathlib import Path
 from functools import lru_cache
+import edge_tts
 import requests
 from typing import Callable, Dict, Any, List, Optional
 
@@ -29,7 +30,7 @@ ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_MODEL = "claude-sonnet-5"
 
 DEFAULT_PIPELINE_SETTINGS = {
-    "tts_provider": "azure",  # "elevenlabs" | "azure" - default to azure until ElevenLabs free-tier quota resets (2026-08-01)
+    "tts_provider": "edge",  # "edge" (free, no key) | "elevenlabs"
     "voice": VOICE,
     "elevenlabs_voice_id": DEFAULT_ELEVENLABS_VOICE_ID,
     "elevenlabs_model": DEFAULT_ELEVENLABS_MODEL,
@@ -136,9 +137,9 @@ def normalize_pipeline_settings(settings: Optional[Dict[str, Any]] = None) -> Di
     if settings:
         merged.update({k: v for k, v in settings.items() if v is not None})
 
-    merged["tts_provider"] = str(merged["tts_provider"]).strip().lower() or "elevenlabs"
-    if merged["tts_provider"] not in ("elevenlabs", "azure"):
-        merged["tts_provider"] = "elevenlabs"
+    merged["tts_provider"] = str(merged["tts_provider"]).strip().lower()
+    if merged["tts_provider"] != "elevenlabs":
+        merged["tts_provider"] = "edge"
     merged["voice"] = str(merged["voice"]).strip() or VOICE
     merged["elevenlabs_voice_id"] = str(merged["elevenlabs_voice_id"]).strip() or DEFAULT_ELEVENLABS_VOICE_ID
     merged["elevenlabs_model"] = str(merged["elevenlabs_model"]).strip() or DEFAULT_ELEVENLABS_MODEL
@@ -191,29 +192,17 @@ def synthesize_elevenlabs_tts(
     out_path.write_bytes(r.content)
 
 
-def synthesize_azure_tts(
-    text: str,
-    out_path: Path,
-    voice: str,
-    api_key: str,
-    region: str,
-    speaking_rate: str = "0%",
-) -> None:
-    """Synthesize narration audio via Azure Cognitive Services text-to-speech."""
-    url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
-    headers = {
-        "Ocp-Apim-Subscription-Key": api_key,
-        "Content-Type": "application/ssml+xml",
-        "X-Microsoft-OutputFormat": "audio-24khz-160kbitrate-mono-mp3",
-    }
-    ssml = f"""
-<speak version='1.0' xml:lang='en-US'>
-  <voice name='{voice}'><prosody rate='{speaking_rate}'>{text}</prosody></voice>
-</speak>
-"""
-    r = requests.post(url, headers=headers, data=ssml.encode("utf-8"))
-    r.raise_for_status()
-    out_path.write_bytes(r.content)
+def synthesize_edge_tts(text: str, out_path: Path, voice: str = VOICE, speaking_rate: str = "0%") -> None:
+    """Synthesize narration with the free Microsoft Edge neural voices. No key or account is needed."""
+    rate = speaking_rate.strip()
+    if not rate.startswith(("+", "-")):
+        rate = f"+{rate}"
+    try:
+        edge_tts.Communicate(text, voice, rate=rate).save_sync(str(out_path))
+    except ValueError as exc:
+        raise ValueError(f"Voice or speaking rate not accepted: {voice}, {speaking_rate}") from exc
+    except edge_tts.exceptions.NoAudioReceived as exc:
+        raise ValueError(f"The free voice service sent no sound. Check the voice name: {voice}") from exc
 
 
 def generate_voice_previews(description: str, api_key: str, sample_text: Optional[str] = None) -> Dict[str, Any]:
@@ -408,7 +397,7 @@ def run_pipeline(
     """
     Runs:
     - PPT → animated MP4
-    - Notes → Azure TTS
+    - Notes → AI voice
     - FFmpeg mux
     Returns final MP4 path
     """
@@ -441,21 +430,11 @@ def run_pipeline(
                 "Missing ElevenLabs credentials. Set ELEVENLABS_API_KEY in .env before "
                 "using the ElevenLabs voice provider."
             )
-    else:
-        azure_key = os.environ.get("AZURE_TTS_KEY")
-        azure_region = os.environ.get("AZURE_TTS_REGION")
-        if not azure_key or not azure_region:
-            raise ValueError(
-                "Missing Azure TTS credentials. Please set environment variables:\n"
-                "  AZURE_TTS_KEY=<your-key>\n"
-                "  AZURE_TTS_REGION=<region> (e.g., 'eastus')\n"
-                "Before starting the server."
-            )
     report("notes", 12, "Extracting slide notes")
     extracted_notes = notes_override if notes_override is not None else extract_slide_notes(str(ppt_path_obj))
     slide_notes = [(item["slide"], item["text"]) for item in extracted_notes]
 
-    # 2️⃣ TTS per slide (ElevenLabs or Azure)
+    # 2️⃣ TTS per slide (free Edge voices or ElevenLabs)
     report("tts", 35, f"Generating {tts_provider} TTS from notes")
     tts_start = time.perf_counter()
     audio_files = []
@@ -476,14 +455,7 @@ def run_pipeline(
                 pipeline_settings["elevenlabs_model"],
             )
         else:
-            synthesize_azure_tts(
-                text,
-                out_mp3,
-                pipeline_settings["voice"],
-                azure_key,
-                azure_region,
-                pipeline_settings["speaking_rate"],
-            )
+            synthesize_edge_tts(text, out_mp3, pipeline_settings["voice"], pipeline_settings["speaking_rate"])
 
         audio_files.append(out_mp3)
         audio_durations[i] = probe_duration_seconds(out_mp3)

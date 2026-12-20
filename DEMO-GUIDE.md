@@ -8,7 +8,7 @@
 ## What this tool does
 
 You upload a PowerPoint file → it comes back as a narrated MP4 video.
-The narration is read from your slide notes using an AI voice (Azure).
+The narration is read from your slide notes using a free AI voice.
 
 ---
 
@@ -54,17 +54,12 @@ You only need to do these steps the first time. After that, skip to Section 2.
    .venv\Scripts\pip install -r requirements.txt
    ```
 
-### Step 5 — Set up your Azure key
+### Step 5 — Create the settings file
 
 1. In the project folder, find the file called `.env.example`
 2. Make a copy of it and rename the copy to `.env`
-3. Open `.env` in Notepad
-4. Fill in your Azure key and region:
-   ```
-   AZURE_TTS_KEY=paste-your-azure-key-here
-   AZURE_TTS_REGION=eastus
-   ```
-5. Save and close
+
+The free voices need no key, so there is nothing to fill in.
 
 ---
 
@@ -140,7 +135,7 @@ If you closed everything and want to demo again:
 
 ### "The app won't start" / Blue window closes immediately
 
-- Check that your `.env` file exists and has your Azure key filled in
+- Check that your `.env` file exists
 - Make sure you ran the setup steps in Section 1
 
 ### "cloudflared is not recognized"
@@ -159,10 +154,11 @@ If you closed everything and want to demo again:
 - Your PowerPoint has no text in the Notes panel
 - Open the file in PowerPoint, click a slide, write something in the Notes section at the bottom, save, and try again
 
-### "Azure TTS error"
+### "Voice not accepted" or "The free voice service sent no sound"
 
-- Your Azure key is wrong or expired
-- Open `.env` in Notepad and check `AZURE_TTS_KEY` and `AZURE_TTS_REGION`
+- Check your internet connection
+- Check the voice name, for example `en-US-JennyNeural` or `en-IN-NeerjaNeural`
+- The free service can change without notice. Run `.venv\Scripts\pip install -U edge-tts`, or choose ElevenLabs
 
 ---
 

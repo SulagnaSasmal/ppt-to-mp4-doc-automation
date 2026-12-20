@@ -12,12 +12,12 @@ def check_python() -> tuple[bool, str]:
     return True, f"Python {major}.{minor}"
 
 
-def check_env_vars() -> tuple[bool, str]:
-    key = os.environ.get("AZURE_TTS_KEY")
-    region = os.environ.get("AZURE_TTS_REGION")
-    if not key or not region:
-        return False, "AZURE_TTS_KEY/AZURE_TTS_REGION missing in environment (.env not loaded)"
-    return True, "Azure env vars present"
+def check_voice() -> tuple[bool, str]:
+    try:
+        import edge_tts  # noqa: F401
+    except ImportError:
+        return False, "edge-tts is not installed. Run: pip install -r requirements.txt"
+    return True, "Free neural voices available"
 
 
 def check_ffmpeg() -> tuple[bool, str]:
@@ -51,7 +51,7 @@ def main() -> int:
 
     checks = [
         ("Python", check_python),
-        ("Azure env", check_env_vars),
+        ("Voice", check_voice),
         ("FFmpeg", check_ffmpeg),
         ("PowerPoint", check_powerpoint),
     ]

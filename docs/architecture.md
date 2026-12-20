@@ -8,7 +8,7 @@ Convert PPT/PPTX files into downloadable MP4 videos using an API-first pipeline 
 - **API Layer**: FastAPI app (`app.py`) exposes convert/status/download/log endpoints.
 - **Pipeline Engine**: `ppt_pipeline.py` orchestrates rendering, narration, and muxing.
 - **Storage**: `uploads/`, `build/`, and `jobs/` hold inputs, intermediate assets, outputs, and status.
-- **External Services**: PowerPoint COM automation, Azure TTS, FFmpeg.
+- **External Services**: PowerPoint COM automation, Edge neural voices, FFmpeg.
 
 ## Processing Flow
 1. User uploads PPT via UI/API.

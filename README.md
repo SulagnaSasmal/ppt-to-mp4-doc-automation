@@ -8,7 +8,7 @@ No screen recording. No manual voiceover. Just upload a `.pptx` and download a f
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Azure TTS](https://img.shields.io/badge/Azure-Text--to--Speech-0078D4?style=flat-square&logo=microsoft-azure&logoColor=white)](https://azure.microsoft.com/en-us/products/ai-services/text-to-speech)
+[![Voices](https://img.shields.io/badge/Voices-free%20neural-0078D4?style=flat-square)](https://github.com/rany2/edge-tts)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-video%20mux-007808?style=flat-square&logo=ffmpeg&logoColor=white)](https://ffmpeg.org)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20only-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/SulagnaSasmal/ppt-to-mp4-doc-automation)
 
@@ -33,7 +33,7 @@ Upload .pptx file
   │
   ├─► [1] Extract slide notes        (python-pptx)
   │         ↓
-  ├─► [2] Generate AI narration      (Azure TTS — Jenny Neural voice)
+  ├─► [2] Generate AI narration      (free neural voice — Jenny by default)
   │         ↓ per-slide .mp3 files
   ├─► [3] Set slide timings          (PowerPoint COM automation via win32com)
   │         ↓ timings matched to audio duration
@@ -49,7 +49,7 @@ Upload .pptx file
 ## Features
 
 - **Web UI** — Upload PPT, track job progress in real time, download finished video
-- **AI narration** — Azure Text-to-Speech with Jenny Neural voice (natural, clear, professional)
+- **AI narration** — free neural voices with no key or account. ElevenLabs is optional
 - **Slide animations preserved** — Uses PowerPoint's own export engine, not screenshots
 - **Per-slide timing** — Each slide advances exactly when the narration finishes
 - **Job history** — Review all past conversions with status and telemetry
@@ -64,7 +64,8 @@ Upload .pptx file
 |---|---|
 | Web framework | FastAPI + Jinja2 templates |
 | PPT note extraction | python-pptx |
-| AI voice generation | Azure Cognitive Services — Text-to-Speech |
+| AI voice generation | edge-tts (free Microsoft Edge voices), or ElevenLabs |
+| Speech to text (re-dub) | faster-whisper, on your computer |
 | PowerPoint control | win32com (PowerPoint COM automation) |
 | Video muxing | FFmpeg |
 | Job tracking | Thread-based async with JSON persistence |
@@ -78,7 +79,7 @@ Upload .pptx file
 - Microsoft PowerPoint (installed, licensed)
 - Python 3.11+
 - FFmpeg (installed and on PATH)
-- Azure Cognitive Services key (Text-to-Speech)
+- Internet access for the narration. Slide notes are sent to Microsoft's Edge voice service, so do not use confidential text
 
 ---
 
@@ -98,7 +99,7 @@ pip install -r requirements.txt
 
 # 4. Configure environment
 copy .env.example .env
-# Edit .env — set AZURE_TTS_KEY and AZURE_TTS_REGION
+# The free voices need no key. ElevenLabs and Anthropic keys are optional
 
 # 5. Start the server
 .\start.ps1

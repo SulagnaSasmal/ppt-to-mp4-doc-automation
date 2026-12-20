@@ -4,10 +4,9 @@ import re
 import shutil
 import subprocess
 import time
+import wave
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
-
-import requests
 
 from ppt_pipeline import (
     ANTHROPIC_MODEL,
@@ -17,20 +16,20 @@ from ppt_pipeline import (
     resolve_media_tool,
     safe_unlink,
     strip_code_fences,
-    synthesize_azure_tts,
+    synthesize_edge_tts,
     synthesize_elevenlabs_tts,
 )
 
-AZURE_STT_API_VERSION = "2024-11-15"
+WHISPER_MODEL = "base.en"  # about 150 MB, downloaded the first time it is used
 MAX_TTS_CHUNK_CHARS = 1500
 ATEMPO_MIN = 0.85
 ATEMPO_MAX = 1.15
 MIN_SEGMENT_SECONDS = 0.05
 
 
-def transcribe_azure(video_path: Path, api_key: str, region: str, out_dir: Path) -> List[Dict[str, Any]]:
+def transcribe_video(video_path: Path, out_dir: Path) -> List[Dict[str, Any]]:
     """
-    Extract the video's audio and transcribe it via Azure's Fast Transcription REST API.
+    Extract the video's audio and transcribe it on this computer with Whisper.
     Returns a list of {text, start, end} phrase segments (seconds).
     """
     audio_path = out_dir / "source_audio.wav"
@@ -45,33 +44,21 @@ def transcribe_azure(video_path: Path, api_key: str, region: str, out_dir: Path)
         check=True,
     )
 
-    url = (
-        f"https://{region}.api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe"
-        f"?api-version={AZURE_STT_API_VERSION}"
-    )
-    headers = {"Ocp-Apim-Subscription-Key": api_key}
-    definition = {"locales": ["en-US"]}
-    with audio_path.open("rb") as audio_file:
-        files = {
-            "audio": (audio_path.name, audio_file, "audio/wav"),
-            "definition": (None, json.dumps(definition), "application/json"),
-        }
-        r = requests.post(url, headers=headers, files=files)
-    r.raise_for_status()
-    data = r.json()
+    # Imported here because it is slow to load and only this feature needs it.
+    import numpy as np
+    from faster_whisper import WhisperModel
 
-    phrases = data.get("phrases") or data.get("combinedPhrases") or []
-    segments = []
-    for phrase in phrases:
-        text = phrase.get("text", "")
-        if not text:
-            continue
-        offset_ms = phrase.get("offsetMilliseconds", phrase.get("offset", 0))
-        duration_ms = phrase.get("durationMilliseconds", phrase.get("duration", 0))
-        start = offset_ms / 1000.0
-        end = start + duration_ms / 1000.0
-        segments.append({"text": text, "start": start, "end": end})
-    return segments
+    with wave.open(str(audio_path)) as audio_file:
+        samples = np.frombuffer(audio_file.readframes(audio_file.getnframes()), dtype=np.int16)
+    sound = samples.astype(np.float32) / 32768
+
+    model = WhisperModel(os.environ.get("WHISPER_MODEL", WHISPER_MODEL), device="cpu", compute_type="int8")
+    phrases, _ = model.transcribe(sound, language="en")
+    return [
+        {"text": phrase.text.strip(), "start": phrase.start, "end": phrase.end}
+        for phrase in phrases
+        if phrase.text.strip()
+    ]
 
 
 def _validate_segments(segments: List[Dict[str, Any]], total_duration: float) -> List[Dict[str, Any]]:
@@ -146,12 +133,7 @@ def plan_segments(
 
 def resolve_plan(video_path: Path, instruction: str, out_dir: Path) -> List[Dict[str, Any]]:
     """Transcribe the source video and plan its segments (cuts + narration)."""
-    azure_key = os.environ.get("AZURE_TTS_KEY")
-    azure_region = os.environ.get("AZURE_TTS_REGION")
-    if not azure_key or not azure_region:
-        raise ValueError("AZURE_TTS_KEY/AZURE_TTS_REGION must be set in .env to transcribe the source video.")
-
-    transcript = transcribe_azure(video_path, azure_key, azure_region, out_dir)
+    transcript = transcribe_video(video_path, out_dir)
     total_duration = probe_duration_seconds(video_path)
 
     anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -208,11 +190,6 @@ def synthesize_narration(script_text: str, settings: Dict[str, Any], out_dir: Pa
         api_key = os.environ.get("ELEVENLABS_API_KEY")
         if not api_key:
             raise ValueError("Missing ELEVENLABS_API_KEY in .env")
-    else:
-        api_key = os.environ.get("AZURE_TTS_KEY")
-        region = os.environ.get("AZURE_TTS_REGION")
-        if not api_key or not region:
-            raise ValueError("Missing AZURE_TTS_KEY/AZURE_TTS_REGION in .env")
 
     for idx, chunk in enumerate(chunks):
         chunk_path = out_dir / f"{prefix}_chunk_{idx:03}.mp3"
@@ -222,7 +199,7 @@ def synthesize_narration(script_text: str, settings: Dict[str, Any], out_dir: Pa
                 chunk, chunk_path, settings["elevenlabs_voice_id"], api_key, settings["elevenlabs_model"]
             )
         else:
-            synthesize_azure_tts(chunk, chunk_path, settings["voice"], api_key, region, settings["speaking_rate"])
+            synthesize_edge_tts(chunk, chunk_path, settings["voice"], settings["speaking_rate"])
         chunk_paths.append(chunk_path)
 
     if len(chunk_paths) == 1:

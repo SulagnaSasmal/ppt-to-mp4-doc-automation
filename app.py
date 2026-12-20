@@ -55,19 +55,10 @@ ENV_FILE = BASE_DIR / ".env"
 
 if not ENV_FILE.exists():
     raise RuntimeError(
-        "Missing .env file. Copy .env.example to .env and set a TTS provider's credentials "
-        "before starting the server."
+        "Missing .env file. Copy .env.example to .env before starting the server."
     )
 
 load_dotenv(ENV_FILE)
-
-_has_elevenlabs = bool(os.environ.get("ELEVENLABS_API_KEY"))
-_has_azure = bool(os.environ.get("AZURE_TTS_KEY") and os.environ.get("AZURE_TTS_REGION"))
-if not _has_elevenlabs and not _has_azure:
-    raise RuntimeError(
-        "Missing TTS credentials in .env. Set either ELEVENLABS_API_KEY, or "
-        "AZURE_TTS_KEY and AZURE_TTS_REGION."
-    )
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
@@ -75,11 +66,11 @@ app = FastAPI(
     title="PPT → Animated Video with AI Voice",
     description="""
 Convert PowerPoint presentations into animated MP4 videos
-using slide animations and Azure AI voice-over from slide notes.
+using slide animations and an AI voice-over from slide notes.
 
 **Pipeline**
 1. PowerPoint → Animated MP4
-2. Notes → Azure TTS
+2. Notes → AI voice
 3. FFmpeg → Final Video
 """,
     version="1.1.0",

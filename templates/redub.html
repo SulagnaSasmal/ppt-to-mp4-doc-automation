@@ -70,17 +70,25 @@
           TTS Provider
         </label>
         <select id="tts-provider">
-          <option value="elevenlabs" {{ 'selected' if default_settings.tts_provider == 'elevenlabs' }}>ElevenLabs (recommended)</option>
-          <option value="azure" {{ 'selected' if default_settings.tts_provider == 'azure' }}>Azure (Jenny Neural)</option>
+          <option value="edge" {{ 'selected' if default_settings.tts_provider == 'edge' }}>Free neural voice (no key)</option>
+          <option value="elevenlabs" {{ 'selected' if default_settings.tts_provider == 'elevenlabs' }}>ElevenLabs (needs a key)</option>
         </select>
       </div>
 
-      <div class="control-group" id="azure-voice-group">
+      <div class="control-group" id="edge-voice-group">
         <label>
           <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          Azure Voice
+          Neural Voice
         </label>
-        <input id="voice" type="text" value="{{ default_settings.voice }}" placeholder="e.g. en-US-JennyNeural" />
+        <input id="voice" type="text" list="neural-voices" value="{{ default_settings.voice }}" placeholder="e.g. en-US-JennyNeural" />
+        <datalist id="neural-voices">
+          <option value="en-US-JennyNeural">Jenny, US</option>
+          <option value="en-US-AriaNeural">Aria, US</option>
+          <option value="en-US-GuyNeural">Guy, US</option>
+          <option value="en-GB-SoniaNeural">Sonia, UK</option>
+          <option value="en-IN-NeerjaNeural">Neerja, India</option>
+          <option value="en-IN-PrabhatNeural">Prabhat, India</option>
+        </datalist>
       </div>
 
       <div class="control-group" id="elevenlabs-voice-group">
@@ -235,7 +243,7 @@ const rateRange       = document.getElementById("speaking-rate-range");
 const rateValue       = document.getElementById("rate-value");
 const rateHidden      = document.getElementById("speaking-rate");
 const ttsProviderSel  = document.getElementById("tts-provider");
-const azureVoiceGroup = document.getElementById("azure-voice-group");
+const edgeVoiceGroup = document.getElementById("edge-voice-group");
 const elVoiceGroup    = document.getElementById("elevenlabs-voice-group");
 const elVoiceIdInput  = document.getElementById("elevenlabs-voice-id");
 const instructionEl   = document.getElementById("instruction");
@@ -260,7 +268,7 @@ rateRange.addEventListener("input", syncRate);
 function syncProviderVisibility() {
   const isEleven = ttsProviderSel.value === "elevenlabs";
   elVoiceGroup.style.display = isEleven ? "" : "none";
-  azureVoiceGroup.style.display = isEleven ? "none" : "";
+  edgeVoiceGroup.style.display = isEleven ? "none" : "";
 }
 ttsProviderSel.addEventListener("change", syncProviderVisibility);
 syncProviderVisibility();

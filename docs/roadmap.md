@@ -7,7 +7,7 @@
 
 ## Phase 2 (Completed)
 - PPT animation and transition support.
-- Speaker notes to Azure TTS narration.
+- Speaker notes to neural voice narration.
 - End-to-end async processing with status and logs.
 - Downloadable outputs through API/UI.
 

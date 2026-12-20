@@ -41,7 +41,7 @@ Latest Implemented Enhancements (20 Feb 2026)
   o Exposed in job status and UI summary for diagnostics and optimization
 • Packaging and Dependency Check
   o Added one-command startup script
-  o Added preflight checks for Python, Azure env, FFmpeg/ffprobe, and PowerPoint COM
+  o Added preflight checks for Python, voice, FFmpeg/ffprobe, and PowerPoint COM
 • UI Improvements
   o Drag-and-drop upload on the front page
   o Live log streaming panel
@@ -129,7 +129,7 @@ This phase moves the solution from a local/static utility to a service-oriented 
 
 Key Enhancements
 • Native PPT animations and transitions preserved
-• Speaker notes converted to AI-generated voice-over (Azure TTS)
+• Speaker notes converted to AI-generated voice-over (free neural voice)
 • Job-based asynchronous processing
 • API-first architecture with HTML UI overlay
 • Progress tracking, logging, and downloadable outputs
@@ -174,7 +174,7 @@ Architecture (Conceptual)
 HTML UI (Internal Users)
   └── FastAPI (Job orchestration, status, logs)
         └── PowerPoint COM (Animation rendering)
-        └── Azure TTS (Voice synthesis)
+        └── Edge neural voices
         └── FFmpeg (Audio/video mux)
 
 ┌──────────────────────────────┐
@@ -196,7 +196,7 @@ HTML UI (Internal Users)
 ┌──────────────▼───────────────┐
 │  Pipeline (engine)           │
 │  - PowerPoint COM            │
-│  - Azure TTS                 │
+│  - Edge neural voices        │
 │  - FFmpeg                    │
 └──────────────────────────────┘
 
