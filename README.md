@@ -184,5 +184,5 @@ It also demonstrates something I believe strongly: **technical writers should be
 
 ## Author
 
-**Sulagna Sasmal** — Documentation Architect & Senior Technical Writer
-[Portfolio](https://sulagnasasmal.github.io/sulagnasasmal-site/) · [GitHub](https://github.com/SulagnaSasmal) · [LinkedIn](https://www.linkedin.com/in/sulagnasasmal)
+**Sulagna Sasmal** — Documentation Engineer and Information Architect
+[Portfolio](https://sulagnasasmal.com/) · [GitHub](https://github.com/SulagnaSasmal) · [LinkedIn](https://www.linkedin.com/in/sulagnasasmal)
